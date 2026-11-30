@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
-import { ChevronLeft, ChevronRight, FileDown, Plus, Trash2 } from "lucide-react";
+import { ChevronLeft, ChevronRight, FileDown, Pencil, Plus, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { AccountEntryDialog } from "@/components/account-entry-dialog";
@@ -56,6 +56,7 @@ function Index() {
   const [month, setMonth] = useState(0);
   const [groups, setGroups] = useState<Groups>(DEFAULT_GROUPS);
   const [adding, setAdding] = useState<GroupId | null>(null);
+  const [renaming, setRenaming] = useState<{ group: GroupId; row: Row } | null>(null);
   const [name, setName] = useState("");
   const [removing, setRemoving] = useState<{ group: GroupId; row: Row } | null>(null);
   const [history, setHistory] = useState<AccountHistory>({});
@@ -159,7 +160,8 @@ function Index() {
         <th className="sheet-label">
           <div className="flex items-center justify-between gap-2">
             <span className="min-w-0 break-words">{r.label}</span>
-            <Button variant="ghost" size="icon" className="h-11 w-11 shrink-0 text-muted-foreground hover:text-destructive print:hidden" aria-label={`Remover ${r.label}`} title={`Remover ${r.label}`} onClick={() => setRemoving({ group: groupId, row: r })}><Trash2 className="h-4 w-4" /></Button>
+            <div className="flex shrink-0"><Button variant="ghost" size="icon" className="h-11 w-11 shrink-0 text-muted-foreground print:hidden" aria-label={`Editar ${r.label}`} title={`Editar ${r.label}`} onClick={() => { setName(r.label); setRenaming({ group: groupId, row: r }); }}><Pencil className="h-4 w-4" /></Button>
+            <Button variant="ghost" size="icon" className="h-11 w-11 shrink-0 text-muted-foreground hover:text-destructive print:hidden" aria-label={`Remover ${r.label}`} title={`Remover ${r.label}`} onClick={() => setRemoving({ group: groupId, row: r })}><Trash2 className="h-4 w-4" /></Button></div>
           </div>
         </th>
         {MONTHS.map((_, m) => (
@@ -292,6 +294,22 @@ function Index() {
           }}>
             <div className="grid gap-2"><label htmlFor="account-name" className="text-sm font-medium">Nome do campo</label><Input id="account-name" autoFocus maxLength={80} value={name} onChange={(event) => setName(event.target.value)} className="h-11" /></div>
             <DialogFooter className="gap-2"><Button type="button" variant="outline" className="h-11" onClick={() => setAdding(null)}>Cancelar</Button><Button type="submit" className="h-11" disabled={!name.trim()}><Plus />Adicionar</Button></DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
+      <Dialog open={renaming !== null} onOpenChange={(open) => { if (!open) setRenaming(null); }}>
+        <DialogContent className="max-w-[calc(100%-2rem)] rounded-md sm:max-w-md">
+          <DialogHeader><DialogTitle>Editar campo</DialogTitle><DialogDescription>{renaming ? GROUP_TITLES[renaming.group] : ""}</DialogDescription></DialogHeader>
+          <form className="grid gap-4" onSubmit={(event) => {
+            event.preventDefault();
+            const clean = name.trim();
+            if (!renaming || !clean) return;
+            const { group: g, row } = renaming;
+            setGroups((current) => ({ ...current, [g]: current[g].map((x) => x.id === row.id ? { ...x, label: clean } : x) }));
+            setRenaming(null);
+          }}>
+            <div className="grid gap-2"><label htmlFor="rename-name" className="text-sm font-medium">Nome do campo</label><Input id="rename-name" autoFocus maxLength={80} value={name} onChange={(event) => setName(event.target.value)} className="h-11" /></div>
+            <DialogFooter className="gap-2"><Button type="button" variant="outline" className="h-11" onClick={() => setRenaming(null)}>Cancelar</Button><Button type="submit" className="h-11" disabled={!name.trim()}><Pencil />Salvar</Button></DialogFooter>
           </form>
         </DialogContent>
       </Dialog>

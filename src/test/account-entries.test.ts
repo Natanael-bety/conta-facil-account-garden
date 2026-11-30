@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { addEntries, parseAmounts } from "@/lib/account-entries";
+import { addEntries, parseAmounts, updateEntry, updateInitialValue } from "@/lib/account-entries";
 import { accountTotal, DEFAULT_GROUPS } from "@/lib/accounts";
 
 describe("Monthly additions and history", () => {
@@ -23,5 +23,13 @@ describe("Monthly additions and history", () => {
   });
   it("rejects malformed sums rather than executing expressions", () => {
     for (const input of ["", "100 +", "1,234", "10 * 5", "alert(1)", "1.5"]) expect(parseAmounts(input)).toBeNull();
+  });
+  it("updates an existing entry or initial value and recalculates the cell total", () => {
+    const added = addEntries({ salario: { 10: "1.500,00" } }, {}, "salario", 10, [{ id: "a", cents: 10000, createdAt: "2026-11-15T00:14:00.000Z" }]);
+    const editedEntry = updateEntry(added.data, added.history, "salario", 10, "a", 25050);
+    expect(editedEntry.data["salario"]?.[10]).toBe("1750,50");
+    const editedInitial = updateInitialValue(editedEntry.data, editedEntry.history, "salario", 10, 120000);
+    expect(editedInitial.data["salario"]?.[10]).toBe("1450,50");
+    expect(editedInitial.history["salario"]?.[10]?.initialValue).toBe("1200,00");
   });
 });

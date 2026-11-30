@@ -15,14 +15,32 @@ export function parseAmounts(input: string): number[] | null {
   return amounts.every((value) => Number.isSafeInteger(value)) ? amounts : null;
 }
 
-export function addEntries(data: Data, history: AccountHistory, rowId: string, month: number, entries: Entry[]) {
-  const previous = history[rowId]?.[month] ?? { initialValue: data[rowId]?.[month] ?? "", entries: [] };
-  const nextCell = { ...previous, entries: [...previous.entries, ...entries] };
-  const initialCents = parseAmounts(previous.initialValue)?.[0] ?? 0;
+const formatCents = (cents: number) => (cents / 100).toFixed(2).replace(".", ",");
+
+function recomputeCell(data: Data, history: AccountHistory, rowId: string, month: number, nextCell: CellHistory) {
+  const initialCents = parseAmounts(nextCell.initialValue)?.[0] ?? 0;
   const total = nextCell.entries.reduce((sum, entry) => sum + entry.cents, initialCents);
   if (!Number.isSafeInteger(total)) throw new Error("O total é muito alto.");
   return {
-    data: { ...data, [rowId]: { ...data[rowId], [month]: (total / 100).toFixed(2).replace(".", ",") } },
+    data: { ...data, [rowId]: { ...data[rowId], [month]: formatCents(total) } },
     history: { ...history, [rowId]: { ...history[rowId], [month]: nextCell } },
   };
+}
+
+export function addEntries(data: Data, history: AccountHistory, rowId: string, month: number, entries: Entry[]) {
+  const previous = history[rowId]?.[month] ?? { initialValue: data[rowId]?.[month] ?? "", entries: [] };
+  const nextCell = { ...previous, entries: [...previous.entries, ...entries] };
+  return recomputeCell(data, history, rowId, month, nextCell);
+}
+
+export function updateEntry(data: Data, history: AccountHistory, rowId: string, month: number, entryId: string, cents: number) {
+  const previous = history[rowId]?.[month] ?? { initialValue: data[rowId]?.[month] ?? "", entries: [] };
+  const nextCell = { ...previous, entries: previous.entries.map((e) => (e.id === entryId ? { ...e, cents } : e)) };
+  return recomputeCell(data, history, rowId, month, nextCell);
+}
+
+export function updateInitialValue(data: Data, history: AccountHistory, rowId: string, month: number, cents: number) {
+  const previous = history[rowId]?.[month] ?? { initialValue: data[rowId]?.[month] ?? "", entries: [] };
+  const nextCell = { ...previous, initialValue: formatCents(cents) };
+  return recomputeCell(data, history, rowId, month, nextCell);
 }

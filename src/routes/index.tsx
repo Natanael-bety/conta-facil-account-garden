@@ -4,7 +4,7 @@ import { ChevronLeft, ChevronRight, FileDown, Pencil, Plus, Trash2 } from "lucid
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { AccountEntryDialog } from "@/components/account-entry-dialog";
-import { addEntries, type AccountHistory } from "@/lib/account-entries";
+import { addEntries, updateEntry, updateInitialValue, type AccountHistory } from "@/lib/account-entries";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "@/components/ui/dialog";
 import { AlertDialog, AlertDialogContent, AlertDialogHeader, AlertDialogTitle, AlertDialogDescription, AlertDialogFooter, AlertDialogCancel, AlertDialogAction } from "@/components/ui/alert-dialog";
 import { DEFAULT_GROUPS, GROUP_TITLES, addAccount, removeAccount, accountTotal, type Row, type Data, type Groups, type GroupId } from "@/lib/accounts";
@@ -275,6 +275,26 @@ function Index() {
           try {
             const createdAt = new Date().toISOString();
             const next = addEntries(data, history, editing.row.id, editing.month, amounts.map((cents) => ({ id: crypto.randomUUID(), cents, createdAt })));
+            setData(next.data);
+            setHistory(next.history);
+            return null;
+          } catch {
+            return "O total é muito alto. Confira os valores.";
+          }
+        }}
+        onEditEntry={(entryId, cents) => {
+          try {
+            const next = updateEntry(data, history, editing.row.id, editing.month, entryId, cents);
+            setData(next.data);
+            setHistory(next.history);
+            return null;
+          } catch {
+            return "O total é muito alto. Confira os valores.";
+          }
+        }}
+        onEditInitial={(cents) => {
+          try {
+            const next = updateInitialValue(data, history, editing.row.id, editing.month, cents);
             setData(next.data);
             setHistory(next.history);
             return null;
